@@ -321,8 +321,8 @@ For reference on the expected discoveryspace structure, see
 Validation checks that:
 
 1. `experiment_package.yaml` is present in the experiment folder
-2. every `requirement_specifier` is a valid PyPI name or GitHub URL (local paths
-   are rejected)
+2. every `requirement_specifier` matches the allowlist in
+   [§2.3](#23-experiment-package-specifiers) (local paths are rejected)
 3. `experiment_package` is a non-empty list when a list is used, and each
    `experiments` list is non-empty
 4. an experiment identifier is not listed more than once under the same
@@ -333,6 +333,16 @@ Validation checks that:
    declares the experiment (and `experimentVersion`) its `space.yaml`
    references; an exact version match is preferred, then the same major version
 7. extra fields are forbidden (`extra="forbid"`)
+
+!!! warning "Validating untrusted repositories"
+
+    Validation installs each experiment package, and installing a Python package
+    runs its build backend and any code it pulls in. The allowlist stops a
+    repository from pointing the validator at a local directory it controls, but
+    a package on PyPI or an allowed git host can still run arbitrary code when it
+    is built. Run `nexus validate experiments` on untrusted repositories or pull
+    requests only in a disposable sandbox or CI runner that has no credentials,
+    secrets or write tokens beyond what validation needs.
 
 ### 4.2 Benchmark Submission Validation
 
