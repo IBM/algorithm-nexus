@@ -58,7 +58,7 @@ repos:
 
   # Copywrite - License header management
   - repo: https://github.com/hashicorp/copywrite
-    rev: v0.25.3-alpha
+    rev: v0.25.3
     hooks:
       - id: add-headers
 
