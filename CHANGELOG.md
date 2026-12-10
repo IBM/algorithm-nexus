@@ -1,3 +1,23 @@
+## [1.1.2](https://github.com/ibm/algorithm-nexus/compare/2c261340095178e7a5e33272541674a457eb9304..1.1.2) - 2026-12-10
+#### Features
+- (**model**) Allow for multiple requirement specifiers in the same experiment package (#350) - ([1b4229c](https://github.com/ibm/algorithm-nexus/commit/1b4229cd1ac5c942db4706f5e6ebdc58bd076289)) - Christian Pinto
+#### Bug Fixes
+- (**cli**) Wrap long content in nexus cli tables (#355) - ([b5b2fff](https://github.com/ibm/algorithm-nexus/commit/b5b2fff5851111a27faaf7a6458a3b0187dceb2b)) - Christian Pinto
+- (**cli**) Improved error reporting in nexus validate experiments (#354) - ([067603f](https://github.com/ibm/algorithm-nexus/commit/067603f32f7f8aff685d4ef8cba535ccc7af279f)) - Christian Pinto
+#### Documentation
+- (**changelog**) add release notes for 1.1.1 (#346) - ([2c26134](https://github.com/ibm/algorithm-nexus/commit/2c261340095178e7a5e33272541674a457eb9304)) - DRL-NextGen
+#### Build system
+- (**deps**) update dependencies (#369) - ([43313a4](https://github.com/ibm/algorithm-nexus/commit/43313a47e6e925246243c0d313d9bfc45fc962f1)) - DRL-NextGen
+- (**deps**) update dependencies (#360) - ([7a14d3a](https://github.com/ibm/algorithm-nexus/commit/7a14d3a1551c6d5534ac4c40ce0a520ecf5f19ec)) - DRL-NextGen
+- (**deps**) update dependencies (#351) - ([a5c99a7](https://github.com/ibm/algorithm-nexus/commit/a5c99a7c04d0d20032fdc290fc228af16c66746f)) - DRL-NextGen
+- (**deps**) update dependencies (#348) - ([9f67384](https://github.com/ibm/algorithm-nexus/commit/9f67384832c01ade6e740ca59c23feef8ffc7ee3)) - DRL-NextGen
+- (**hooks**) update pre-commit hooks (#367) - ([9702bf6](https://github.com/ibm/algorithm-nexus/commit/9702bf641b551c27c4dc762847a2ff1f3c85b372)) - DRL-NextGen
+- (**hooks**) update pre-commit hooks (#352) - ([2ec2425](https://github.com/ibm/algorithm-nexus/commit/2ec242514960ad51ec30be4e2fdb5ece05c0004f)) - DRL-NextGen
+#### Miscellaneous Chores
+- (**dependencies**) Updated vllm to 0.34.0 and terratorch to 1.2.16 to product target (#371) - ([28d22c0](https://github.com/ibm/algorithm-nexus/commit/28d22c0f4f93cd00eeb066d86bfac4332752195f)) - Christian Pinto
+
+- - -
+
 ## [1.1.1](https://github.com/ibm/algorithm-nexus/compare/a4faae38284d5110c88af616378401aed8f733e2..1.1.1) - 2026-11-04
 #### Features
 - (**deps**) Updated vllm to 0.33.0 and terratorch to 1.2.14 in production variant (#345) - ([311df34](https://github.com/ibm/algorithm-nexus/commit/311df340605c08af072c85d39aa47462aeebc3c0)) - Christian Pinto
