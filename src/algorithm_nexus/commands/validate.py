@@ -650,6 +650,12 @@ def validate_bindings(
         if (exp_dir / "experiment_package.yaml").is_file():
             exp_config = validate_experiment_yaml(exp_dir, ValidationErrorCollector())
 
+        exp_catalogs = (
+            None
+            if experiment_catalogs is None
+            else experiment_catalogs.get(exp_dir.name, {})
+        )
+
         for binding_file in sorted(bindings_dir.iterdir()):
             if (
                 not binding_file.is_file()
@@ -664,9 +670,7 @@ def validate_bindings(
                 exp_config,
                 seen_ids,
                 collector,
-                None
-                if experiment_catalogs is None
-                else experiment_catalogs.get(exp_dir.name, {}),
+                exp_catalogs,
             )
             results.append(
                 {

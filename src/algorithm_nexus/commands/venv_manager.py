@@ -125,24 +125,9 @@ def install_packages(
 # Run with the venv's Python to dump every experiment in ado's actuator registry as
 # JSON on the last line of stdout. Registry initialisation may print to stdout, so
 # only the last line is parsed.
-_LIST_EXPERIMENTS_SCRIPT = """
-import json
-from ado.modules.actuators.registry import ActuatorRegistry
-
-registry = ActuatorRegistry.globalRegistry()
-experiments = [
-    {
-        "actuatorIdentifier": actuator_id,
-        "experimentIdentifier": experiment.identifier,
-        "version": experiment.version,
-        "targetProperties": [t.identifier for t in experiment.targetProperties],
-    }
-    for actuator_id in sorted(registry.actuatorIdentifierMap)
-    for experiment in registry.catalogForActuatorIdentifier(actuator_id).experiments
-]
-print()
-print(json.dumps(experiments))
-"""
+_LIST_EXPERIMENTS_SCRIPT = (
+    Path(__file__).parent / "venv_scripts" / "list_experiments.py"
+)
 
 
 @dataclass(frozen=True)
@@ -172,7 +157,7 @@ def list_installed_experiments(
 
     try:
         result = subprocess.run(  # noqa: S603
-            [str(python), "-c", _LIST_EXPERIMENTS_SCRIPT],
+            [str(python), str(_LIST_EXPERIMENTS_SCRIPT)],
             capture_output=True,
             text=True,
             check=False,
