@@ -2968,9 +2968,9 @@ terrakit==0.2.2 \
     --hash=sha256:5436f6d0d10b2750d1fd470e6f6ae61f796c7226e4d6d87add773face4228696 \
     --hash=sha256:a80a52b7e7ae078f51c4329c3725a456326df50b1dace95be8819413e308f833
     # via algorithm-nexus
-terratorch==1.2.14 \
-    --hash=sha256:189a30f87363e8b9ea8a3585f1ba18ff297db3bfd7f1088808f25f02c349ba33 \
-    --hash=sha256:73dec86e92eb0e5cb0f96875edc334a9a21012402d0533ee492cd34f4a844174
+terratorch==1.2.16 \
+    --hash=sha256:47921b2256e6e73ccfa0680652a9d461730a78134e00751ff288ff759b487b36 \
+    --hash=sha256:c689bf3d942ad7dae8b9ab0c1221e1ad61e27587419baa473761e1a35ea5e7e7
     # via algorithm-nexus
 threadpoolctl==3.8.0 \
     --hash=sha256:01080674ad7ac6182429c918a79de92da789bb448acc02fc0b620b1abd6b6137 \
