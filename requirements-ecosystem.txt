@@ -2698,9 +2698,9 @@ scipy==1.18.1 \
     #   tiledbsoma
     #   tokamind
     #   umap-learn
-scverse-misc==0.1.9 \
-    --hash=sha256:8461cf68b901cb14604fd25dbf88544f2016345137d615379e5b694dea62752a \
-    --hash=sha256:ee4432204ac8995ac6ce2dcf091f5a21eb5fb344a40abbb354c7407e7e8c0d1b
+scverse-misc==0.1.10 \
+    --hash=sha256:35a2cd24c24a057dfd6329f4a15a344bb43b3ecf75da59fff672808fc098a95e \
+    --hash=sha256:9e3cea4e8745087cf27dacf068fc7e6ceb13be17d65a42557d7ea65a255f7e6d
     # via
     #   anndata
     #   scanpy

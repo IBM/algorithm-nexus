@@ -3064,9 +3064,9 @@ scipy==1.18.1 \
     #   statsmodels
     #   tiledbsoma
     #   umap-learn
-scverse-misc==0.1.9 \
-    --hash=sha256:8461cf68b901cb14604fd25dbf88544f2016345137d615379e5b694dea62752a \
-    --hash=sha256:ee4432204ac8995ac6ce2dcf091f5a21eb5fb344a40abbb354c7407e7e8c0d1b
+scverse-misc==0.1.10 \
+    --hash=sha256:35a2cd24c24a057dfd6329f4a15a344bb43b3ecf75da59fff672808fc098a95e \
+    --hash=sha256:9e3cea4e8745087cf27dacf068fc7e6ceb13be17d65a42557d7ea65a255f7e6d
     # via
     #   anndata
     #   scanpy
@@ -3093,9 +3093,9 @@ sentencepiece==0.2.3 \
     --hash=sha256:ceaf9a73f7e1672990547e8efe5bb79ea61884a8fe24600662d12e3a8aaf1a5b \
     --hash=sha256:dfc31f9f133a2712d396efa94d666c2ad83d5611ce34f11339429c6831253014
     # via vllm
-sentry-sdk==3.0.2 \
-    --hash=sha256:28d9a54cfd3a278618ebb883c1eb93957505f0688d4c15c8ffc9c56ec3bc7c19 \
-    --hash=sha256:373f0a15aec8faccfac73bc5e2936224b3ed0802d4316065d418ff3898b9a2da
+sentry-sdk==3.1.0 \
+    --hash=sha256:9fb72ef170a4f59c82e7f4ff01232beefc0160c1cd0eca713c4dac4e0d2a0687 \
+    --hash=sha256:f1c58b825e0399a75b79b624011ad68df74569c4da6b7095d938d5b04639668b
     # via fastapi-cloud-cli
 session-info2==0.4.2 \
     --hash=sha256:d85d730621d6f75df60e15dad21258f2750f04c0c0ee5958a7bf92342c039d76 \
