@@ -810,12 +810,12 @@ huggingface-hub==2.6.0 \
     #   tokenizers
     #   transformers
     #   vllm
-humming-kernels==0.1.19 \
-    --hash=sha256:13038de14ed2910bcb46f0147d9935c6cac835045e07b3f38c2137d76b77bc4c \
-    --hash=sha256:16ad0c8e9c2d5a8db739bdb97bcc510cedc9dc4c4c111098cbb2d7ac9c1dd973 \
-    --hash=sha256:3c6c7ef0e55ef6b97b8b0d4134f7f34cf988df22f7885bff27aa0b30fbbd8e65 \
-    --hash=sha256:52a326aa33919eeaa040b4b9f28f8b5ce1ee061f5f52169a3a1be42c44a3a8e3 \
-    --hash=sha256:5f553c8fe8ff680ebee25edade11b16f6f927d5adb95e203277dd08cea7a8fcc
+humming-kernels==0.1.20 \
+    --hash=sha256:1c7ecbeacb8f449136140a7fea68be06f2e5ce083e52de6b2e37e91158c3eee3 \
+    --hash=sha256:3b75e4279ea5f0d4887fc344c98aca1bb69522d86ec3850a0cb77749524fa2c7 \
+    --hash=sha256:40c1fc66609bef617dc09ff8b9e32bde08db1c58f85a0e97a604f8995b5f838b \
+    --hash=sha256:d4747cae223f81bb8d18bee766a5f41e67484a65bd665534fdbc8dc7adabd7c1 \
+    --hash=sha256:e65b086862c578cd32b45d75bf1013aafb728be583bf62051cf875c2cb92901a
     # via vllm
 hydra-core==1.3.8 \
     --hash=sha256:18d5dfb841734a936507e75e7b8390b406ed22494f7fb8b4b7b7c122102de3d5 \
