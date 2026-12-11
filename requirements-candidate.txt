@@ -208,13 +208,13 @@ blake3==1.0.12 \
     # via vllm
 bmfm-targets @ git+https://github.com/BiomedSciAI/biomed-multi-omic.git@0917a950aed320e2a997fa88dfa8e6ebfad559d7
     # via algorithm-nexus
-boto3==1.43.117 \
-    --hash=sha256:a5b6cd7e67653987fcf0e212187c16f7b58af2ae192e368f7212ddab7c05b25d \
-    --hash=sha256:f3d314908d866b577ee6b74ed432c21e565c4c4dbd640ef3fd5e0da30fa13a98
+boto3==1.44.23 \
+    --hash=sha256:9f0b1f57a34c8d134fd2ad8913c143c9e9ba472cbe32259ae0a19b0fe67b003e \
+    --hash=sha256:f26832f5e8cc798122c6933390256bf08c741e3b28ec58054dad1947b0d2364f
     # via litdata
-botocore==1.43.117 \
-    --hash=sha256:5920ef9b3002e1361846549078549d9154a6e0004c22853c01ce7b279d05d495 \
-    --hash=sha256:71993702832cc37c2495048b9945f2929d306fccb3fb767e9964e437e637fa6c
+botocore==1.44.23 \
+    --hash=sha256:839b05f77d46b7c2fda003c7274ae55bc3751516ad6213b707abf1687c3a6f4b \
+    --hash=sha256:881ae605df66fd9e45da8c8147ca20807a553bdf253da7432321db5c51b4bac8
     # via
     #   aiobotocore
     #   boto3
