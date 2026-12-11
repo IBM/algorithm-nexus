@@ -81,6 +81,12 @@ is checked for:
 - `instanceArtifactMapping` entries that name an artifact declared by the instance,
   with every `validValues` file present in that artifact's `artifactsLocation`
 
+!!! warning
+    This command installs the experiment packages it validates, which runs their
+    build code. Validate untrusted repositories or pull requests only in a
+    disposable sandbox or CI runner without credentials. See
+    [Validation Considerations](../design/benchmarking/benchmark_experiments_and_submissions.md#4-validation-considerations).
+
 **Usage:**
 
 ```bash
