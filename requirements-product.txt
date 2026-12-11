@@ -2904,8 +2904,8 @@ tokenizers==0.23.3 \
     # via
     #   transformers
     #   vllm
-tokenspeed-mla==2.0.3 ; sys_platform == 'linux' \
-    --hash=sha256:576ce91e861598347f09c429fe41269863d351bf3de8410a845dae39fa172e4a
+tokenspeed-mla==2.0.13; sys_platform == 'linux' \
+    --hash=sha256:09236c27b8f2a773d7fb4b3917f8f624109b83b6feaa128b65cdffdd1dd454df
     # via vllm
 tokenspeed-triton==3.9.10.post20261028 ; sys_platform == 'linux' \
     --hash=sha256:169ae5877f183df3432505cf93022ec7293f7f52e0a97594a65873b9bc648a44 \
