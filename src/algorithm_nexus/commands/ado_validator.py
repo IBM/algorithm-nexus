@@ -5,8 +5,10 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import yaml
@@ -139,21 +141,33 @@ def validate_with_ado(
 
         # Use ado create space with --dry-run flag
         # Run from the benchmark submission directory to support relative paths in space.yaml
-        result = subprocess.run(  # noqa: S603
-            [
-                str(ado_binary),
-                "create",
-                "space",
-                "-f",
-                str(space_yaml_path),
-                "--dry-run",
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=30,  # 30 second timeout
-            cwd=space_yaml_path.parent,  # Run from benchmark submission directory
-        )
+        # ado reads (and may rewrite) its CLI config and contexts from the user's
+        # app dir, whose format differs between ado-core versions. Each venv can
+        # pin a different ado-core, so a newer one migrating the shared config
+        # breaks older ones. Point ado at a throwaway app dir instead: the app
+        # dir derives from HOME on macOS and from XDG_CONFIG_HOME on Linux.
+        with tempfile.TemporaryDirectory(prefix="nexus-ado-home-") as ado_home:
+            env = {
+                **os.environ,
+                "HOME": ado_home,
+                "XDG_CONFIG_HOME": str(Path(ado_home) / ".config"),
+            }
+            result = subprocess.run(  # noqa: S603
+                [
+                    str(ado_binary),
+                    "create",
+                    "space",
+                    "-f",
+                    str(space_yaml_path),
+                    "--dry-run",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,  # 30 second timeout
+                cwd=space_yaml_path.parent,  # Run from benchmark submission directory
+                env=env,
+            )
 
         if result.returncode != 0:
             # Parse error message for more details
