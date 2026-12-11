@@ -10,6 +10,8 @@ import io
 import json
 import re
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +32,31 @@ except ImportError:
 from algorithm_nexus.models import AlgorithmNexusPackageConfig
 
 console = Console()
+
+
+@contextmanager
+def quiet_consoles(*consoles: Console, enabled: bool = True) -> Iterator[None]:
+    """Temporarily silence the given Rich consoles.
+
+    Used to hide progress/log output so that only the final result (table, JSON
+    or YAML) is printed. Each console's previous ``quiet`` state is restored on
+    exit.
+
+    Args:
+        consoles: Consoles to silence
+        enabled: When False, the consoles are left untouched
+    """
+    if not enabled:
+        yield
+        return
+    previous = [c.quiet for c in consoles]
+    for c in consoles:
+        c.quiet = True
+    try:
+        yield
+    finally:
+        for c, was_quiet in zip(consoles, previous, strict=True):
+            c.quiet = was_quiet
 
 
 def strip_ansi_codes(text: str) -> str:
@@ -350,8 +377,11 @@ def print_structured_results(results: dict[str, Any], fmt: str) -> None:
         results: Dictionary containing results to print
         fmt: Output format ('json' or 'yaml')
     """
-    console.print()  # Blank line before output
-    console.print(format_results(results, fmt))
+    # Write the raw text: Rich would wrap long lines and apply highlighting,
+    # producing output that is no longer valid JSON/YAML when piped.
+    text = format_results(results, fmt)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+    sys.stdout.flush()
 
 
 def print_results_table(

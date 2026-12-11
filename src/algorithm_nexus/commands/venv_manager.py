@@ -33,6 +33,18 @@ console = Console()
 _ADO_STDERR_TAIL_LINES = 20
 
 
+def process_error_details(error: subprocess.CalledProcessError) -> str:
+    """Return the trailing lines of a failed command's stderr (or stdout).
+
+    Used to put the actual cause of a failed ``uv`` call in the validation
+    report, which is the only output shown without ``--verbose``.
+    """
+    output = (error.stderr or error.stdout or "").strip()
+    if not output:
+        return f"exit code {error.returncode}"
+    return "\n".join(output.splitlines()[-_ADO_STDERR_TAIL_LINES:])
+
+
 def create_temp_venv(system_site_packages: bool = True) -> Path:
     """Create a temporary virtual environment using uv.
 
@@ -76,7 +88,7 @@ def install_packages(
     venv_path: Path,
     requirements: list[str],
     verbose: bool = False,
-) -> bool:
+) -> tuple[bool, list[str]]:
     """Install packages in the virtual environment using uv.
 
     Args:
@@ -85,13 +97,14 @@ def install_packages(
         verbose: Whether to show installation output
 
     Returns:
-        True if installation succeeded, False otherwise
+        Tuple of (success, list_of_error_strings). On failure the errors carry
+        the tail of uv's output so the cause shows up in the validation report.
 
     Raises:
         RuntimeError: If uv is not available
     """
     if not requirements:
-        return True
+        return True, []
 
     python_path = venv_path / "bin" / "python"
 
@@ -115,11 +128,13 @@ def install_packages(
             text=True,
         )
 
-        return True
+        return True, []
 
     except subprocess.CalledProcessError as e:
         console.print(f"[red]Error installing packages:[/red] {e.stderr}")
-        return False
+        packages = ", ".join(requirements)
+        details = process_error_details(e)
+        return False, [f"Failed to install package(s) {packages}:\n{details}"]
 
 
 # Run with the venv's Python to dump every experiment in ado's actuator registry as
