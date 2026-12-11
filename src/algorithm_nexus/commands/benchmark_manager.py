@@ -276,7 +276,7 @@ class BenchmarkManager:
             )
 
         else:
-            console.print(
+            console_err.print(
                 "[red]Error:[/red] Either pr_url or experiments_root must be provided"
             )
             raise typer.Exit(code=1)
@@ -1123,7 +1123,7 @@ class BenchmarkManager:
         experiments_root_abs = experiments_root.resolve()
 
         if not experiments_root_abs.exists():
-            console.print(
+            console_err.print(
                 f"[red]Error:[/red] Experiments directory not found: {experiments_root_abs}"
             )
             raise typer.Exit(code=1)
@@ -1260,9 +1260,18 @@ class BenchmarkManager:
             cleanup_venv,
             create_temp_venv,
             install_packages,
+            process_error_details,
             verify_experiments_installed,
         )
         from algorithm_nexus.models import ValidationResult
+
+        def new_venv() -> tuple[Path | None, list[str]]:
+            """Create a venv, returning the uv error instead of raising."""
+            try:
+                return create_temp_venv(), []
+            except subprocess.CalledProcessError as e:
+                details = process_error_details(e)
+                return None, [f"Failed to create virtual environment:\n{details}"]
 
         try:
             # Print mode header
@@ -1292,15 +1301,17 @@ class BenchmarkManager:
                     resolved_req_list = instance_dependencies[instance]
                     venv_path = None
                     try:
-                        venv_path = create_temp_venv()
-                        if resolved_req_list and not install_packages(
-                            venv_path, resolved_req_list, verbose=verbose
-                        ):
+                        venv_path, setup_errors = new_venv()
+                        if venv_path is not None:
+                            _, setup_errors = install_packages(
+                                venv_path, resolved_req_list, verbose=verbose
+                            )
+                        if setup_errors:
                             all_results.append(
                                 ValidationResult(
                                     success=False,
                                     submission_path=str(instance),
-                                    errors=["Failed to install dependencies"],
+                                    errors=setup_errors,
                                     warnings=[],
                                 ).model_dump()
                             )
@@ -1335,14 +1346,14 @@ class BenchmarkManager:
 
             # All / experiment mode — two-phase validation per experiment
             if not experiments_root:
-                console.print(
+                console_err.print(
                     "[red]Error:[/red] Either pr_url or experiments_root must be provided"
                 )
                 raise typer.Exit(code=1)
 
             experiments_root_abs = experiments_root.resolve()
             if not experiments_root_abs.exists():
-                console.print(
+                console_err.print(
                     f"[red]Error:[/red] Experiments directory not found: {experiments_root_abs}"
                 )
                 raise typer.Exit(code=1)
@@ -1441,16 +1452,23 @@ class BenchmarkManager:
                                 f"  [cyan]Phase 1:[/cyan] Installing package {req!r} "
                                 f"in a separate environment"
                             )
-                            venv_path = create_temp_venv()
-                            created_venvs.append(venv_path)
-                            if not install_packages(venv_path, [req], verbose=verbose):
+                            venv_path, setup_errors = new_venv()
+                            if venv_path is not None:
+                                created_venvs.append(venv_path)
+                                _, setup_errors = install_packages(
+                                    venv_path, [req], verbose=verbose
+                                )
+                            if setup_errors:
                                 pkg_result = ValidationResult(
                                     success=False,
                                     submission_path=f"experiments/{exp_name}/experiment_package",
-                                    errors=[f"Failed to install package: {req}"],
+                                    errors=setup_errors,
                                     warnings=[],
                                 )
                                 all_results.append(pkg_result.model_dump())
+                                console.print(
+                                    "  [red]✗[/red] Package installation failed"
+                                )
                                 total_failed += 1
                                 total_items += 1
                                 failed_packages.add(idx)
@@ -1496,9 +1514,26 @@ class BenchmarkManager:
                     else:
                         # No experiment_package.yaml: validate submissions in a
                         # plain environment.
-                        default_venv = create_temp_venv()
-                        created_venvs.append(default_venv)
-                        package_venvs[0] = default_venv
+                        default_venv, setup_errors = new_venv()
+                        if default_venv is not None:
+                            created_venvs.append(default_venv)
+                            package_venvs[0] = default_venv
+                        else:
+                            all_results.append(
+                                ValidationResult(
+                                    success=False,
+                                    submission_path=f"experiments/{exp_name}",
+                                    errors=setup_errors,
+                                    warnings=[],
+                                ).model_dump()
+                            )
+                            total_failed += 1
+                            total_items += 1
+                            failed_packages.add(0)
+                            for err in setup_errors:
+                                console.print(f"  [red]Error:[/red] {err}")
+                            if fail_fast:
+                                break
 
                     # ── Phase 2: submissions ─────────────────────────────────
                     if submissions:
@@ -1519,14 +1554,31 @@ class BenchmarkManager:
                                 pkg_idx in failed_packages
                                 or pkg_idx not in package_venvs
                             ):
-                                reason = (
-                                    "its experiment package failed to install or verify"
-                                    if pkg_idx in failed_packages
-                                    else "no experiment package provides its experiment"
-                                )
+                                if exp_cfg is None:
+                                    reason = "the validation environment could not be created"
+                                elif pkg_idx in failed_packages:
+                                    reason = "its experiment package failed to install or verify"
+                                else:
+                                    reason = (
+                                        "no experiment package provides its experiment"
+                                    )
                                 console.print(
                                     f"    [yellow]Skipping submission:[/yellow] {reason}"
                                 )
+                                # Report it, so the reason is visible without
+                                # --verbose rather than the submission vanishing
+                                all_results.append(
+                                    ValidationResult(
+                                        success=False,
+                                        submission_path=str(instance),
+                                        errors=[f"Not validated: {reason}"],
+                                        warnings=[],
+                                    ).model_dump()
+                                )
+                                total_failed += 1
+                                total_items += 1
+                                if fail_fast:
+                                    break
                                 continue
 
                             result = validate_with_ado(

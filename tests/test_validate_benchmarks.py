@@ -69,6 +69,22 @@ class TestVenvManager:
 
         shutil.rmtree(venv_path.parent, ignore_errors=True)
 
+    @patch("algorithm_nexus.commands.venv_manager.subprocess.run")
+    def test_install_packages_reports_uv_error(self, mock_run):
+        """A failed install returns uv's error output so it reaches the report."""
+        import subprocess
+
+        mock_run.side_effect = subprocess.CalledProcessError(
+            1, ["uv"], stderr="Resolving...\nerror: No solution found for pkg==9.9"
+        )
+
+        ok, errors = install_packages(Path("/tmp/venv"), ["pkg==9.9"])
+
+        assert not ok
+        (error,) = errors
+        assert error.startswith("Failed to install package(s) pkg==9.9:\n")
+        assert "error: No solution found for pkg==9.9" in error
+
 
 class TestVerifyExperimentsInstalled:
     """Tests for verify_experiments_installed."""
@@ -521,7 +537,7 @@ class TestValidateBenchmarksCommand:
         assert exc_info.value.exit_code == 1
 
         captured = capsys.readouterr()
-        assert "nexus list experiments" in captured.out
+        assert "nexus list experiments" in captured.err
 
     def test_validate_experiments_no_instances_in_experiment(self, tmp_path):
         """Test validate benchmarks finds no instances when experiment has no submissions."""
@@ -570,7 +586,116 @@ class TestValidateBenchmarksCommand:
             )
 
         captured = capsys.readouterr()
-        assert "--experiment is ignored" in captured.out
+        assert "--experiment is ignored" in captured.err
+
+    @staticmethod
+    def _run_quiet_check(tmp_path, output_format, verbose):
+        from algorithm_nexus.commands.validate import validate_experiments
+
+        experiments_root = tmp_path / "experiments"
+        # Nothing to validate: the experiment is skipped, but progress is logged
+        (experiments_root / "empty-experiment").mkdir(parents=True)
+
+        validate_experiments(
+            pr_url=None,
+            experiments_root=experiments_root,
+            experiment=None,
+            benchmarks_root=tmp_path / "no-benchmarks",
+            verbose=verbose,
+            fail_fast=False,
+            output_format=output_format,
+        )
+
+    @pytest.mark.parametrize("output_format", ["json", "yaml"])
+    def test_structured_output_only_without_verbose(
+        self, tmp_path, capsys, output_format
+    ):
+        """Without --verbose, stdout contains only the parseable results."""
+        import yaml
+
+        self._run_quiet_check(tmp_path, output_format, verbose=False)
+
+        out = capsys.readouterr().out
+        loader = json.loads if output_format == "json" else yaml.safe_load
+        assert loader(out) == {"pr_url": None, "instances": []}
+
+    def test_table_output_only_without_verbose(self, tmp_path, capsys):
+        """Without --verbose, the progress log is not printed."""
+        self._run_quiet_check(tmp_path, "table", verbose=False)
+
+        out = capsys.readouterr().out
+        assert "Validation Results" in out
+        assert "Mode:" not in out
+        assert "Discovering experiments" not in out
+
+    def test_progress_log_with_verbose(self, tmp_path, capsys):
+        """With --verbose, the progress log is printed along with the results."""
+        self._run_quiet_check(tmp_path, "table", verbose=True)
+
+        out = capsys.readouterr().out
+        assert "Mode:" in out
+        assert "Discovering experiments" in out
+        assert "Validation Results" in out
+
+    def test_error_details_in_report_without_verbose(
+        self, tmp_path, capsys, monkeypatch
+    ):
+        """Without --verbose, the cause of a failure is still in the report."""
+        import subprocess
+
+        import typer
+
+        from algorithm_nexus.commands import venv_manager
+        from algorithm_nexus.commands.validate import validate_experiments
+
+        sub = tmp_path / "experiments" / "my_exp" / "submissions" / "s1"
+        sub.mkdir(parents=True)
+        (sub / "space.yaml").write_text("experiments: []\n")
+
+        def fail_create(*a, **k):
+            raise subprocess.CalledProcessError(
+                2, ["uv", "venv"], stderr="error: No interpreter found"
+            )
+
+        monkeypatch.setattr(venv_manager, "create_temp_venv", fail_create)
+
+        with pytest.raises(typer.Exit) as exc_info:
+            validate_experiments(
+                pr_url=None,
+                experiments_root=tmp_path / "experiments",
+                experiment=None,
+                benchmarks_root=tmp_path / "no-benchmarks",
+                verbose=False,
+                fail_fast=False,
+                output_format="json",
+            )
+        assert exc_info.value.exit_code == 1
+
+        # stdout is only the JSON report, and it carries uv's error
+        report = json.loads(capsys.readouterr().out)
+        errors = {r["submission_path"]: r["errors"] for r in report["instances"]}
+        assert errors == {
+            "experiments/my_exp": [
+                "Failed to create virtual environment:\nerror: No interpreter found"
+            ],
+            "experiments/my_exp/submissions/s1": [
+                "Not validated: the validation environment could not be created"
+            ],
+        }
+
+    def test_consoles_restored_after_validation(self, tmp_path):
+        """Silencing the progress consoles does not leak past the command."""
+        from algorithm_nexus.commands import (
+            ado_validator,
+            benchmark_manager,
+            venv_manager,
+        )
+
+        self._run_quiet_check(tmp_path, "table", verbose=False)
+
+        assert not benchmark_manager.console.quiet
+        assert not venv_manager.console.quiet
+        assert not ado_validator.console.quiet
 
 
 # Made with Bob
@@ -621,7 +746,8 @@ class TestValidateSeparateVenvs:
 
         def fake_install(venv, reqs, verbose=False):
             installed.append((venv, tuple(reqs)))
-            return install_ok(reqs[0])
+            ok = install_ok(reqs[0])
+            return ok, [] if ok else [f"Failed to install package(s) {reqs[0]}:\nboom"]
 
         def fake_validate(base_path, submission_path, venv_path):
             used[submission_path.split("/")[-1]] = venv_path
@@ -674,7 +800,17 @@ class TestValidateSeparateVenvs:
         )
         assert "old" not in used
         assert "new" in used
-        assert report.failed == 1
+        # The failed package and the submission it could not validate
+        assert report.failed == 2
+        failed = [r for r in report.instances if r["status"] == "failed"]
+        pkg, skipped = failed
+        assert pkg["submission_path"] == "experiments/my_exp/experiment_package"
+        assert pkg["errors"] == ["Failed to install package(s) pkg==1.0.0:\nboom"]
+        assert skipped["submission_path"] == "experiments/my_exp/submissions/old"
+        assert skipped["status"] == "failed"
+        assert skipped["errors"] == [
+            "Not validated: its experiment package failed to install or verify"
+        ]
 
     def test_catalogs_recorded_per_package(self, tmp_path, monkeypatch):
         _, created, _, _, _ = self._run(

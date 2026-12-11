@@ -28,6 +28,7 @@ from algorithm_nexus.commands.utils import (
     load_yaml_file,
     print_results_table,
     print_structured_results,
+    quiet_consoles,
     validate_output_format,
     write_results_to_file,
 )
@@ -46,6 +47,7 @@ if TYPE_CHECKING:
     from algorithm_nexus.commands.venv_manager import InstalledExperiment
 
 console = Console()
+err_console = Console(stderr=True)
 
 
 def format_pydantic_error(error: dict[str, Any], file_path: Path) -> str:
@@ -332,6 +334,63 @@ def _print_validation_table(all_results: list[dict[str, Any]]) -> None:
     print_results_table(rows, title="Validation Results", details_column="Issues")
 
 
+def _run_experiment_validation(
+    *,
+    pr_url: str | None,
+    experiments_root: Path,
+    experiment: str | None,
+    benchmarks_root: Path,
+    verbose: bool,
+    fail_fast: bool,
+) -> tuple[list[dict[str, Any]], int]:
+    """Run the ADO/package validation and the binding checks.
+
+    Returns:
+        The combined list of result dicts and the number of failed items.
+    """
+    from algorithm_nexus.commands.benchmark_manager import BenchmarkManager
+
+    # Create BenchmarkManager based on mode
+    if pr_url:
+        # PR mode
+        manager = BenchmarkManager(pr_url=pr_url, execute=False)
+        results = manager.validate(
+            experiments_root=None,
+            experiment_filter=None,
+            verbose=verbose,
+            fail_fast=fail_fast,
+        )
+    else:
+        # All or experiment mode
+        manager = BenchmarkManager(pr_url=None, execute=False)
+        results = manager.validate(
+            experiments_root=experiments_root,
+            experiment_filter=experiment,
+            verbose=verbose,
+            fail_fast=fail_fast,
+        )
+
+    # Extract results
+    all_results = list(results.instances)
+    total_failed = results.failed
+
+    # Bindings are checked against the benchmarks without a venv; the
+    # ado-dependent metric checks reuse the catalogs Phase 1 collected
+    # from each experiment package's venv
+    if not pr_url and experiments_root.is_dir() and benchmarks_root.is_dir():
+        for binding_result in validate_bindings(
+            experiments_root,
+            benchmarks_root,
+            experiment,
+            experiment_catalogs=manager.experiment_catalogs,
+        ):
+            if binding_result["status"] == "failed":
+                total_failed += 1
+            all_results.append(binding_result)
+
+    return all_results, total_failed
+
+
 def validate_experiments(
     pr_url: Annotated[
         str | None,
@@ -367,7 +426,8 @@ def validate_experiments(
         bool,
         typer.Option(
             "--verbose",
-            help="Show detailed validation output",
+            help="Show detailed validation progress and logs. Without it, only the "
+            "results (table, JSON or YAML) are printed.",
         ),
     ] = False,
     fail_fast: Annotated[
@@ -403,7 +463,7 @@ def validate_experiments(
       artifact mappings); not done in PR mode
     - Reports validation results
     """
-    from algorithm_nexus.commands.benchmark_manager import BenchmarkManager
+    from algorithm_nexus.commands import ado_validator, benchmark_manager, venv_manager
 
     # Validate output format if specified
     if output_format:
@@ -413,7 +473,7 @@ def validate_experiments(
 
     # Warn if both experiment filter and PR URL are provided (experiment is ignored in PR mode)
     if experiment and pr_url:
-        console.print(
+        err_console.print(
             "[yellow]Warning:[/yellow] --experiment is ignored when --pr is specified. "
             "In PR mode, only instances changed in the PR are validated."
         )
@@ -422,52 +482,32 @@ def validate_experiments(
     if experiment and not pr_url:
         experiment_path = experiments_root / experiment
         if not experiment_path.is_dir():
-            console.print(
+            err_console.print(
                 f"[red]Error:[/red] Experiment '{experiment}' not found in {experiments_root.resolve()}"
             )
-            console.print(
+            err_console.print(
                 "\nTo see available experiments, run: [cyan]nexus list experiments[/cyan]"
             )
             raise typer.Exit(code=1)
 
+    # Progress/log output is only shown with --verbose; otherwise the only output
+    # is the final result (table, JSON or YAML). Errors still go to stderr.
+    progress_consoles = (
+        benchmark_manager.console,
+        venv_manager.console,
+        ado_validator.console,
+    )
+
     try:
-        # Create BenchmarkManager based on mode
-        if pr_url:
-            # PR mode
-            manager = BenchmarkManager(pr_url=pr_url, execute=False)
-            results = manager.validate(
-                experiments_root=None,
-                experiment_filter=None,
-                verbose=verbose,
-                fail_fast=fail_fast,
-            )
-        else:
-            # All or experiment mode
-            manager = BenchmarkManager(pr_url=None, execute=False)
-            results = manager.validate(
+        with quiet_consoles(*progress_consoles, enabled=not verbose):
+            all_results, total_failed = _run_experiment_validation(
+                pr_url=pr_url,
                 experiments_root=experiments_root,
-                experiment_filter=experiment,
+                experiment=experiment,
+                benchmarks_root=benchmarks_root,
                 verbose=verbose,
                 fail_fast=fail_fast,
             )
-
-        # Extract results
-        all_results = list(results.instances)
-        total_failed = results.failed
-
-        # Bindings are checked against the benchmarks without a venv; the
-        # ado-dependent metric checks reuse the catalogs Phase 1 collected
-        # from each experiment package's venv
-        if not pr_url and experiments_root.is_dir() and benchmarks_root.is_dir():
-            for binding_result in validate_bindings(
-                experiments_root,
-                benchmarks_root,
-                experiment,
-                experiment_catalogs=manager.experiment_catalogs,
-            ):
-                if binding_result["status"] == "failed":
-                    total_failed += 1
-                all_results.append(binding_result)
 
         # Determine output format (default to table for human-readable)
         fmt = output_format or "table"
@@ -489,17 +529,17 @@ def validate_experiments(
             raise typer.Exit(code=1)
 
     except KeyboardInterrupt:
-        console.print("\n[yellow]Interrupted by user[/yellow]")
+        err_console.print("\n[yellow]Interrupted by user[/yellow]")
         raise typer.Exit(code=130)
     except typer.Exit:
         # Re-raise typer.Exit to preserve exit codes
         raise
     except Exception as e:
-        console.print(f"\n[red]Error:[/red] {e}")
+        err_console.print(f"\n[red]Error:[/red] {e}")
         if verbose:
             import traceback
 
-            console.print(traceback.format_exc())
+            err_console.print(traceback.format_exc())
         raise typer.Exit(code=1)
 
 
@@ -1236,7 +1276,7 @@ def validate_logical_benchmarks(
                 targets.append(item)
 
         if not targets:
-            console.print(
+            err_console.print(
                 f"[yellow]No benchmarks found in {benchmarks_root.resolve()}[/yellow]"
             )
             raise typer.Exit(code=0)
