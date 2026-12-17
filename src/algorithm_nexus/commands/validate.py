@@ -41,6 +41,7 @@ from algorithm_nexus.models import (
     FieldMapping,
     InstanceBinding,
     LogicalBenchmarkDefinition,
+    extra_allowed_git_hosts,
 )
 
 if TYPE_CHECKING:
@@ -400,6 +401,16 @@ def validate_experiments(
             "If not provided, validates all benchmark instances.",
         ),
     ] = None,
+    allow_git_host: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--allow-git-host",
+            help="Additional hostname to trust for VCS requirement specifiers "
+            "(e.g. a GitHub Enterprise host). Repeat the flag to allow several "
+            "hosts. Extends the built-in allowlist: github.com, www.github.com, "
+            "github.ibm.com.",
+        ),
+    ] = None,
     experiments_root: Annotated[
         Path,
         typer.Option(
@@ -499,7 +510,12 @@ def validate_experiments(
     )
 
     try:
-        with quiet_consoles(*progress_consoles, enabled=not verbose):
+        # Scoped to this validation run; the override is never read from the
+        # repository, so a pull request cannot widen its own allowlist.
+        with (
+            extra_allowed_git_hosts(allow_git_host or []),
+            quiet_consoles(*progress_consoles, enabled=not verbose),
+        ):
             all_results, total_failed = _run_experiment_validation(
                 pr_url=pr_url,
                 experiments_root=experiments_root,

@@ -253,3 +253,63 @@ class TestMalformedPackageConfig:
         assert result.exit_code == 1
         assert "YAML mapping at the top level" in result.stdout
         assert "got str" in result.stdout
+
+
+def test_validate_experiments_allow_git_host_flag(monkeypatch) -> None:
+    """--allow-git-host extends the VCS allowlist for that run only."""
+    from algorithm_nexus.commands import validate as validate_module
+    from algorithm_nexus.models import ExperimentConfig
+
+    spec = "git+https://github.example.com/org/repo.git@main"
+    seen: dict[str, str | None] = {}
+
+    def fake_run(**kwargs) -> tuple[list, int]:
+        try:
+            config = ExperimentConfig.model_validate(
+                {
+                    "experiment_package": [
+                        {
+                            "requirement_specifier": spec,
+                            "experiments": [{"experimentIdentifier": "exp"}],
+                        }
+                    ]
+                }
+            )
+            seen["accepted"] = config.packages[0].requirement_specifier
+        except ValueError:
+            seen["accepted"] = None
+        return [], 0
+
+    monkeypatch.setattr(validate_module, "_run_experiment_validation", fake_run)
+
+    result = runner.invoke(
+        app, ["validate", "experiments", "--allow-git-host", "github.example.com"]
+    )
+    assert result.exit_code == 0, result.stdout
+    assert seen["accepted"] == spec
+
+    # A subsequent run without the flag must not inherit the override.
+    result = runner.invoke(app, ["validate", "experiments"])
+    assert result.exit_code == 0, result.stdout
+    assert seen["accepted"] is None
+
+
+def test_validate_experiments_rejects_invalid_allow_git_host(monkeypatch) -> None:
+    """A malformed --allow-git-host value fails the command."""
+    from algorithm_nexus.commands import validate as validate_module
+
+    monkeypatch.setattr(
+        validate_module, "_run_experiment_validation", lambda **kwargs: ([], 0)
+    )
+
+    result = runner.invoke(
+        app,
+        [
+            "validate",
+            "experiments",
+            "--allow-git-host",
+            "https://github.example.com",
+        ],
+    )
+
+    assert result.exit_code == 1

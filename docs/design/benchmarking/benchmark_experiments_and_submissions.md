@@ -29,8 +29,9 @@ top-level `experiments/` directory.
 4. `nexus.yaml` carries only Nexus package identity (`name`) — benchmark package
    registrations have been removed from it
 5. Experiment package `requirement_specifier` values must be a PyPI package name
-   or a GitHub URL on an allowed host (`github.com` or `github.ibm.com`) — local
-   paths and pip options are not allowed
+   or a GitHub URL on an allowed host (`github.com` or `github.ibm.com`, plus any
+   host passed with `nexus validate experiments --allow-git-host`) — local paths
+   and pip options are not allowed
 6. Every experiment package must follow the standardized ADO custom experiment
    packaging protocol
 7. The benchmark target is the experiment property that represents the model,
@@ -311,7 +312,8 @@ Validation checks that:
 
 1. `experiment_package.yaml` is present in the experiment folder
 2. every `requirement_specifier` is a valid PyPI name or a GitHub URL on an
-   allowed host (local paths, pip options, and other hosts are rejected)
+   allowed host, including any host passed via `--allow-git-host` (local paths,
+   pip options, and other hosts are rejected)
 3. `experiment_package` is a non-empty list when a list is used, and each
    `experiments` list is non-empty
 4. an experiment identifier is not listed more than once under the same

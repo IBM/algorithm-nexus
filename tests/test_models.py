@@ -22,6 +22,7 @@ from algorithm_nexus.models import (
     NexusPackageInfo,
     Property,
     VLLMConfig,
+    extra_allowed_git_hosts,
 )
 
 
@@ -500,6 +501,48 @@ class TestExperimentConfig:
         """PyPI requirements and allowlisted GitHub VCS URLs are accepted."""
         config = ExperimentConfig.model_validate(_cfg(_pkg(spec, "exp_one")))
         assert config.packages[0].requirement_specifier == spec
+
+    def test_extra_git_host_extends_allowlist_within_context(self) -> None:
+        """An extra host is trusted only inside the override context."""
+        spec = "git+https://github.example.com/org/repo.git@main"
+
+        with pytest.raises(ValidationError):
+            ExperimentConfig.model_validate(_cfg(_pkg(spec, "exp_one")))
+
+        with extra_allowed_git_hosts(["github.example.com"]):
+            config = ExperimentConfig.model_validate(_cfg(_pkg(spec, "exp_one")))
+            assert config.packages[0].requirement_specifier == spec
+
+        # The override is scoped and does not leak afterwards.
+        with pytest.raises(ValidationError):
+            ExperimentConfig.model_validate(_cfg(_pkg(spec, "exp_one")))
+
+    def test_extra_git_host_does_not_replace_builtin_allowlist(self) -> None:
+        """The override extends, never replaces, the built-in allowlist."""
+        with extra_allowed_git_hosts(["github.example.com"]):
+            config = ExperimentConfig.model_validate(
+                _cfg(_pkg("git+https://github.com/org/repo.git@main", "exp_one"))
+            )
+            assert config.packages[0].requirement_specifier.endswith("@main")
+
+    @pytest.mark.parametrize(
+        "host",
+        [
+            "",
+            "https://github.example.com",
+            "github.example.com/path",
+            "*.example.com",
+            "github.example.com:8443",
+            "foo..bar",
+        ],
+    )
+    def test_invalid_extra_git_host_rejected(self, host: str) -> None:
+        """Only bare hostnames can be added to the allowlist."""
+        with (
+            pytest.raises(ValueError, match="Invalid git host"),
+            extra_allowed_git_hosts([host]),
+        ):
+            pass
 
     def test_empty_experiments_list_rejected(self) -> None:
         """Test that an empty experiments list is rejected."""

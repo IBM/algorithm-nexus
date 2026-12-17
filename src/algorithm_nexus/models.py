@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
@@ -79,6 +82,57 @@ def validate_hf_model_id(v: str) -> str:
 # request execute code from an arbitrary server on the validator's machine.
 ALLOWED_GIT_HOSTS = frozenset({"github.com", "www.github.com", "github.ibm.com"})
 
+# Additional hosts trusted for the duration of one CLI invocation (e.g. a
+# GitHub Enterprise host passed via ``nexus validate experiments
+# --allow-git-host``). This is process-local context, never read from the
+# repository, so a pull request cannot widen its own allowlist.
+_EXTRA_ALLOWED_GIT_HOSTS: ContextVar[frozenset[str]] = ContextVar(
+    "algorithm_nexus_extra_allowed_git_hosts", default=frozenset()
+)
+
+_HOSTNAME_RE = re.compile(
+    r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$"
+)
+
+
+def normalize_git_host(host: str) -> str:
+    """Validate and normalize a bare hostname for the VCS allowlist.
+
+    Raises:
+        ValueError: If ``host`` is not a bare hostname (no scheme, path, port,
+            or wildcard).
+    """
+    candidate = host.strip().lower()
+    if not _HOSTNAME_RE.match(candidate):
+        msg = (
+            f"Invalid git host {host!r}: expected a bare hostname such as "
+            "'github.example.com' (no scheme, path, port, or wildcard)."
+        )
+        raise ValueError(msg)
+    return candidate
+
+
+@contextmanager
+def extra_allowed_git_hosts(hosts: Iterable[str]) -> Iterator[None]:
+    """Temporarily extend the VCS host allowlist for the current context.
+
+    Intended for the CLI ``--allow-git-host`` option. The extension is scoped
+    to the context manager and is always reset afterwards.
+    """
+    normalized = frozenset(normalize_git_host(host) for host in hosts)
+    token = _EXTRA_ALLOWED_GIT_HOSTS.set(_EXTRA_ALLOWED_GIT_HOSTS.get() | normalized)
+    try:
+        yield
+    finally:
+        _EXTRA_ALLOWED_GIT_HOSTS.reset(token)
+
+
+def _allowed_git_hosts() -> frozenset[str]:
+    """Return the built-in VCS host allowlist plus any active override."""
+    return ALLOWED_GIT_HOSTS | _EXTRA_ALLOWED_GIT_HOSTS.get()
+
+
 # PEP 508-style "name[extras][version specifier]" requirement (no direct URLs).
 _PYPI_NAME_PATTERN = r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"
 _PYPI_EXTRAS_PATTERN = r"(?:\[[A-Za-z0-9._-]+(?:\s*,\s*[A-Za-z0-9._-]+)*\])?"
@@ -113,11 +167,13 @@ def _is_allowed_git_url(value: str) -> bool:
     """Return whether ``value`` is a VCS URL on one of ``ALLOWED_GIT_HOSTS``."""
     base = _strip_extras_suffix(value)
 
+    allowed_hosts = _allowed_git_hosts()
+
     scp_match = _SCP_LIKE_GIT_RE.match(base)
     if scp_match:
         host = scp_match.group("host").lower()
         path = scp_match.group("path").strip("/")
-        return host in ALLOWED_GIT_HOSTS and bool(path)
+        return host in allowed_hosts and bool(path)
 
     try:
         parts = urlsplit(base)
@@ -126,7 +182,7 @@ def _is_allowed_git_url(value: str) -> bool:
 
     if parts.scheme not in _ALLOWED_GIT_SCHEMES:
         return False
-    if parts.hostname is None or parts.hostname.lower() not in ALLOWED_GIT_HOSTS:
+    if parts.hostname is None or parts.hostname.lower() not in allowed_hosts:
         return False
     if parts.password is not None:
         return False

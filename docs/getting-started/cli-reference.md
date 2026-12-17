@@ -99,6 +99,9 @@ nexus validate experiments --experiment <experiment_name> [OPTIONS]
 - `--pr URL`: GitHub Pull Request URL (e.g.,
   `https://github.com/IBM/algorithm-nexus/pull/123`). If not provided, validates
   all benchmark submissions.
+- `--allow-git-host HOST`: Additional hostname to trust for VCS requirement
+  specifiers (e.g. a GitHub Enterprise host). Repeatable; extends the built-in
+  allowlist (`github.com`, `www.github.com`, `github.ibm.com`).
 - `--experiments-root PATH`: Path to experiments directory (default: `./experiments`)
 - `--benchmarks-root PATH`: Path to the logical benchmarks that bindings are
   validated against (default: `./benchmarks`). Not used with `--pr`
