@@ -1,3 +1,16 @@
+## [1.1.3](https://github.com/ibm/algorithm-nexus/compare/b27c09922b6d4f3d3f30e1de73801191c3dc2de4..1.1.3) - 2026-12-17
+#### Features
+- (**cli**) Full log in nexus validate is only shown in verbose mode (#374) - ([2aee6c5](https://github.com/ibm/algorithm-nexus/commit/2aee6c5c9dfa997d11c12338d16e26092c66dd1d)) - Christian Pinto
+- (**cli**) Issue warning for missing target properties when validating experiment bindings (#357) - ([8605a40](https://github.com/ibm/algorithm-nexus/commit/8605a4033b95038694289e8489cc9a7713e75a74)) - Christian Pinto
+- (**dependencies**) updated to vllm 0.35.0 and terratorch 1.2.17 (#378) - ([0aa4361](https://github.com/ibm/algorithm-nexus/commit/0aa4361f367dbdcd41f9937ae4b736fa617129ff)) - Christian Pinto
+#### Documentation
+- (**changelog**) add release notes for 1.1.2 (#372) - ([b27c099](https://github.com/ibm/algorithm-nexus/commit/b27c09922b6d4f3d3f30e1de73801191c3dc2de4)) - DRL-NextGen
+#### Build system
+- (**deps**) update dependencies (#375) - ([2d886ef](https://github.com/ibm/algorithm-nexus/commit/2d886efd08293f65e344717be2c54b34a9a9cbb1)) - DRL-NextGen
+- (**hooks**) update pre-commit hooks (#376) - ([57e75be](https://github.com/ibm/algorithm-nexus/commit/57e75be736f87b5be629b15b5521f9f1ab294a7b)) - DRL-NextGen
+
+- - -
+
 ## [1.1.2](https://github.com/ibm/algorithm-nexus/compare/2c261340095178e7a5e33272541674a457eb9304..1.1.2) - 2026-12-10
 #### Features
 - (**model**) Allow for multiple requirement specifiers in the same experiment package (#350) - ([1b4229c](https://github.com/ibm/algorithm-nexus/commit/1b4229cd1ac5c942db4706f5e6ebdc58bd076289)) - Christian Pinto
