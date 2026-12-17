@@ -80,7 +80,7 @@ def validate_hf_model_id(v: str) -> str:
 # Installing a package runs its build backend, so a VCS specifier is only
 # accepted for the project's GitHub hosts. Any other host would let a pull
 # request execute code from an arbitrary server on the validator's machine.
-ALLOWED_GIT_HOSTS = frozenset({"github.com", "www.github.com", "github.ibm.com"})
+ALLOWED_GIT_HOSTS = frozenset({"github.com", "github.ibm.com"})
 
 # Additional hosts trusted for the duration of one CLI invocation (e.g. a
 # GitHub Enterprise host passed via ``nexus validate experiments

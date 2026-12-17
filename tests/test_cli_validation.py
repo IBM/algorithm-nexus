@@ -260,12 +260,15 @@ def test_validate_experiments_allow_git_host_flag(monkeypatch) -> None:
     from algorithm_nexus.commands import validate as validate_module
     from algorithm_nexus.models import ExperimentConfig
 
-    spec = "git+https://github.example.com/org/repo.git@main"
-    seen: dict[str, str | None] = {}
+    specs = {
+        "git+https://github.example.com/org/repo.git@main",
+        "git+ssh://git@github.example.org/org/repo.git@main",
+    }
+    seen: dict[str, set[str]] = {}
 
-    def fake_run(**kwargs) -> tuple[list, int]:
+    def is_accepted(spec: str) -> bool:
         try:
-            config = ExperimentConfig.model_validate(
+            ExperimentConfig.model_validate(
                 {
                     "experiment_package": [
                         {
@@ -275,23 +278,34 @@ def test_validate_experiments_allow_git_host_flag(monkeypatch) -> None:
                     ]
                 }
             )
-            seen["accepted"] = config.packages[0].requirement_specifier
         except ValueError:
-            seen["accepted"] = None
+            return False
+        return True
+
+    def fake_run(**kwargs) -> tuple[list, int]:
+        seen["accepted"] = {spec for spec in specs if is_accepted(spec)}
         return [], 0
 
     monkeypatch.setattr(validate_module, "_run_experiment_validation", fake_run)
 
     result = runner.invoke(
-        app, ["validate", "experiments", "--allow-git-host", "github.example.com"]
+        app,
+        [
+            "validate",
+            "experiments",
+            "--allow-git-host",
+            "github.example.com",
+            "--allow-git-host",
+            "github.example.org",
+        ],
     )
     assert result.exit_code == 0, result.stdout
-    assert seen["accepted"] == spec
+    assert seen["accepted"] == specs
 
     # A subsequent run without the flag must not inherit the override.
     result = runner.invoke(app, ["validate", "experiments"])
     assert result.exit_code == 0, result.stdout
-    assert seen["accepted"] is None
+    assert seen["accepted"] == set()
 
 
 def test_validate_experiments_rejects_invalid_allow_git_host(monkeypatch) -> None:

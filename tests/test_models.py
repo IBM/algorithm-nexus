@@ -468,9 +468,10 @@ class TestExperimentConfig:
             "ssh://git@attacker.example/org/repo",
             "git+ssh://git@attacker.example/org/repo",
             "git@attacker.example:org/repo",
-            # look-alike hosts
+            # look-alike hosts and the redundant www alias
             "https://github.com.evil.example/org/repo",
             "https://github.com@evil.example/org/repo",
+            "https://www.github.com/org/repo",
             # direct URL and parent-relative path requirements
             "pkg @ https://attacker.example/pkg.zip",
             "../local",

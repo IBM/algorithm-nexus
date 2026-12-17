@@ -407,8 +407,7 @@ def validate_experiments(
             "--allow-git-host",
             help="Additional hostname to trust for VCS requirement specifiers "
             "(e.g. a GitHub Enterprise host). Repeat the flag to allow several "
-            "hosts. Extends the built-in allowlist: github.com, www.github.com, "
-            "github.ibm.com.",
+            "hosts. Extends the built-in allowlist: github.com, github.ibm.com.",
         ),
     ] = None,
     experiments_root: Annotated[
