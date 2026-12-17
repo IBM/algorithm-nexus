@@ -2127,7 +2127,6 @@ packaging==26.4 \
     #   lazy-loader
     #   lightning
     #   lightning-utilities
-    #   lm-format-enforcer
     #   matplotlib
     #   nccl-extensions
     #   nccl4py
@@ -2481,7 +2480,6 @@ pydantic==2.14.4 \
     #   fastapi
     #   fastapi-cloud-cli
     #   lightly
-    #   lm-format-enforcer
     #   mcp
     #   mcp-types
     #   mistral-common
@@ -2718,7 +2716,6 @@ pyyaml==6.0.4 \
     #   huggingface-hub
     #   jsonargparse
     #   lightning
-    #   lm-format-enforcer
     #   omegaconf
     #   peft
     #   pytorch-lightning

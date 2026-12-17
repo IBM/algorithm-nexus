@@ -2968,9 +2968,9 @@ terrakit==0.2.2 \
     --hash=sha256:5436f6d0d10b2750d1fd470e6f6ae61f796c7226e4d6d87add773face4228696 \
     --hash=sha256:a80a52b7e7ae078f51c4329c3725a456326df50b1dace95be8819413e308f833
     # via algorithm-nexus
-terratorch==1.2.16 \
-    --hash=sha256:47921b2256e6e73ccfa0680652a9d461730a78134e00751ff288ff759b487b36 \
-    --hash=sha256:c689bf3d942ad7dae8b9ab0c1221e1ad61e27587419baa473761e1a35ea5e7e7
+terratorch==1.2.17 \
+    --hash=sha256:5391d3a84da722279abf20230c09820226ef9f98e159d9ef57ed4f660cadd1af \
+    --hash=sha256:dc0ef568e0d4aed9800c0096b19028628c0f7d0a5dc0ce338ab790128e6bb02c
     # via algorithm-nexus
 threadpoolctl==3.8.0 \
     --hash=sha256:01080674ad7ac6182429c918a79de92da789bb448acc02fc0b620b1abd6b6137 \
@@ -3119,6 +3119,7 @@ torch==2.14.0 \
     #   terratorch
     #   timm
     #   tokamind
+    #   torchaudio
     #   torchdata
     #   torchgeo
     #   torchmetrics
@@ -3127,19 +3128,11 @@ torch-geometric==2.8.1 \
     --hash=sha256:3d4431567fcf4865a29cfec25c52484382dd38fd46a45fb4f9d473545d64b812 \
     --hash=sha256:b628de243c0893f3435b6eca9a7bbc07f3219293ed27c974b8929aaae42e65d0
     # via gridfm-graphkit
-torchaudio==2.11.0 \
-    --hash=sha256:13cff988697ccbad539987599f9dc672f40c417bed67570b365e4e5002bbd096 \
-    --hash=sha256:1c1101c1243ef0e4063ec63298977e2d3655c15cf88d9eb0a1bd4fe2db9f47ea \
-    --hash=sha256:478110f981e5d40a8d82221732c57a56c85a1d5895fb8fe646e86ee15eded3bd \
-    --hash=sha256:6503c0bdb29daf2e6281bb70ea2dfe2c3553b782b619eb5d73bdadd8a3f7cecf \
-    --hash=sha256:986f4df5ed17b003dc52489468601720090e65f964f8bebccf90eb45bba75744 \
-    --hash=sha256:9fe3083c62e035646483a14e180d33561bdc2eed436c9ab1259c137fb7120b4a \
-    --hash=sha256:a1cf1acc883bee9cb906a933572fed6a8a933f86ef34e9ea7d803f72317e8c1b \
-    --hash=sha256:b034d7672f1c415434f48ef17807f2cce47f29e8795338c751d4e596c9fbe8b5 \
-    --hash=sha256:bc653defca1c16154398517a1adc98d0fb7f1dd08e58ced217558d213c2c6e29 \
-    --hash=sha256:bda09ea630ae7207384fb0f28c35e4f8c0d82dd6eba020b6b335ad0caa9fed49 \
-    --hash=sha256:e3f9696a9ef1d49acc452159b052370c636406d072e9d8f10895fda87b591ea9 \
-    --hash=sha256:ed404c4399ad7f172c86a47c1b25293d322d1d58e26b10b0456a86cf67d37d84
+torchaudio==2.11.1 \
+    --hash=sha256:0173b5b51e1368aa88de3cbe4e98508b5e9df4d8d59356c4e1fbc830c96191ef \
+    --hash=sha256:46ea71634d181f797370f046075ea982043c228b38d674fd7d9fc1c855a37b6a \
+    --hash=sha256:917667ab3e357d286b0e2405a33dc538e4344d554b72e1b2b03382a4352ca857 \
+    --hash=sha256:ad1175202b5cdb7585a38c1330845430e128c4ed8ceb770639318aa40fc1994b
     # via gridfm-graphkit
 torchdata==0.9.0 \
     --hash=sha256:3b437e1305998efae3f0b6f46c71a5cb154c1661b98528238dad64b559203dfc \
@@ -3161,15 +3154,11 @@ torchmetrics==1.9.0 \
     #   pytorch-lightning
     #   terratorch
     #   torchgeo
-torchvision==0.29.0 \
-    --hash=sha256:0e3b99c62f7f095153887330c2c60c9ebc2da84dfbe08eea564a41ec361629cf \
-    --hash=sha256:0e631a2f8b24732672d35224d2574ff89a78d56bef5364ef6094a625fa5f1771 \
-    --hash=sha256:28a3964a9e6db34354d4ca440d2c2038deeef24e7219e8d6f49d9d174f44830c \
-    --hash=sha256:83db0299170502b038640444214c99d7b54bad72db447f0554deb8d2c4f02f94 \
-    --hash=sha256:942a3b3fb4e981e1abb7846679ee3882dfc733533a30b68df0dadf6c06f238a9 \
-    --hash=sha256:994687b818cac0e6d34cb407a41458e2c3262cb7db927465841c9522ba7ebb92 \
-    --hash=sha256:b7a736eaa6b2e22476c95ceb62986d195f3e600cdd7d196d7329aa2dfc951994 \
-    --hash=sha256:ebf54f6744556ebd8d7b5f9b6515e2060e5d3156723970dc257bf093f63b2170
+torchvision==0.29.2 \
+    --hash=sha256:0875f7a23bd298813240f716c56df44ce72ddb45146589442a38edd0e1f59637 \
+    --hash=sha256:5812c312d4401c3587a045fa4c6228d982ebc4faa9b472275d11afe5852e24f9 \
+    --hash=sha256:a47f8f586df22d9e8e436854f9f613448e36788af8fb2e0eba91516034df2189 \
+    --hash=sha256:d412494ff011f24c884a3cffd33eba1cb45a0299d4e26c1e175113f9d3b3ebc7
     # via
     #   gridfm-graphkit
     #   lightly
