@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 import sys
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from pydantic import AfterValidator, computed_field, model_validator
 
@@ -71,24 +72,93 @@ def validate_hf_model_id(v: str) -> str:
     return v
 
 
-def validate_remote_requirement_specifier(v: str) -> str:
-    """Validate that a requirement specifier points to GitHub or PyPI, not a local path.
+# Hosts that experiment packages may be installed from via a VCS URL.
+#
+# Installing a package runs its build backend, so a VCS specifier is only
+# accepted for the project's GitHub hosts. Any other host would let a pull
+# request execute code from an arbitrary server on the validator's machine.
+ALLOWED_GIT_HOSTS = frozenset({"github.com", "www.github.com", "github.ibm.com"})
 
-    Local paths (starting with '.', '/', or '~') are not allowed. The specifier
-    must be either a PyPI package name (optionally with a version constraint) or
-    a GitHub repository URL.
+# PEP 508-style "name[extras][version specifier]" requirement (no direct URLs).
+_PYPI_NAME_PATTERN = r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"
+_PYPI_EXTRAS_PATTERN = r"(?:\[[A-Za-z0-9._-]+(?:\s*,\s*[A-Za-z0-9._-]+)*\])?"
+_VERSION_CMP_PATTERN = r"(?:===|==|~=|!=|<=|>=|<|>)"
+_VERSION_PATTERN = r"[A-Za-z0-9*+!_.-]+"
+_PYPI_REQUIREMENT_RE = re.compile(
+    rf"^{_PYPI_NAME_PATTERN}{_PYPI_EXTRAS_PATTERN}"
+    rf"(?:\s*{_VERSION_CMP_PATTERN}\s*{_VERSION_PATTERN}"
+    rf"(?:\s*,\s*{_VERSION_CMP_PATTERN}\s*{_VERSION_PATTERN})*)?$"
+)
+
+# scp-like SSH syntax: git@host:path or git@host/path
+_SCP_LIKE_GIT_RE = re.compile(r"^git@(?P<host>[^:/]+)[:/](?P<path>.+)$")
+
+# URL schemes accepted for VCS specifiers. Plain http/git are rejected because
+# they are unauthenticated and allow man-in-the-middle code injection.
+_ALLOWED_GIT_SCHEMES = frozenset({"https", "ssh", "git+https", "git+ssh"})
+
+
+def _strip_extras_suffix(value: str) -> str:
+    """Remove a trailing ``[extras]`` suffix from a VCS specifier, if present."""
+    if value.endswith("]"):
+        base, sep, extras = value.rpartition("[")
+        if sep and re.fullmatch(
+            r"[A-Za-z0-9._-]+(?:\s*,\s*[A-Za-z0-9._-]+)*", extras[:-1]
+        ):
+            return base
+    return value
+
+
+def _is_allowed_git_url(value: str) -> bool:
+    """Return whether ``value`` is a VCS URL on one of ``ALLOWED_GIT_HOSTS``."""
+    base = _strip_extras_suffix(value)
+
+    scp_match = _SCP_LIKE_GIT_RE.match(base)
+    if scp_match:
+        host = scp_match.group("host").lower()
+        path = scp_match.group("path").strip("/")
+        return host in ALLOWED_GIT_HOSTS and bool(path)
+
+    try:
+        parts = urlsplit(base)
+    except ValueError:
+        return False
+
+    if parts.scheme not in _ALLOWED_GIT_SCHEMES:
+        return False
+    if parts.hostname is None or parts.hostname.lower() not in ALLOWED_GIT_HOSTS:
+        return False
+    if parts.password is not None:
+        return False
+    return bool(parts.path and parts.path.strip("/"))
+
+
+def validate_remote_requirement_specifier(v: str) -> str:
+    """Validate that a requirement specifier is a PyPI requirement or GitHub URL.
+
+    Accepted forms are a PyPI ``name[extras][version specifier]`` or a VCS URL
+    on one of :data:`ALLOWED_GIT_HOSTS` (``https://``, ``ssh://``, ``git+...://``
+    or scp-like ``git@host:path`` syntax).
+
+    Local paths, pip command-line options, direct URL requirements and VCS URLs
+    on any other host are rejected. This matters because ``uv pip install``
+    executes the build backend of whatever it installs, so a specifier that
+    resolves to pull-request-controlled content is arbitrary code execution on
+    the machine running ``nexus validate``.
     """
     stripped = v.strip()
     if not stripped:
         msg = "requirement_specifier must not be empty"
         raise ValueError(msg)
-    if stripped.startswith((".", "/", "~")):
-        msg = (
-            "requirement_specifier must be a PyPI package name or a GitHub URL. "
-            "Local paths are not allowed."
-        )
-        raise ValueError(msg)
-    return v
+    if _PYPI_REQUIREMENT_RE.match(stripped) or _is_allowed_git_url(stripped):
+        return v
+    msg = (
+        "requirement_specifier must be a PyPI package name (optionally with "
+        "extras and a version constraint) or a GitHub repository URL on an "
+        f"allowed host ({', '.join(sorted(ALLOWED_GIT_HOSTS))}). "
+        "Local paths are not allowed, nor are pip options or URLs to other hosts."
+    )
+    raise ValueError(msg)
 
 
 class ExperimentEntry(BaseModel):

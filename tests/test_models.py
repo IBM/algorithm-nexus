@@ -450,6 +450,57 @@ class TestExperimentConfig:
             ExperimentConfig.model_validate(_cfg(_pkg(spec, "exp_one")))
         assert "local paths are not allowed" in str(exc_info.value).lower()
 
+    @pytest.mark.parametrize(
+        "spec",
+        [
+            # pip option injection
+            "--index-url=http://attacker.example/simple",
+            "--find-links=http://attacker.example/",
+            "--extra-index-url=https://attacker.example/simple",
+            "-e",
+            # VCS URLs on hosts outside the allowlist
+            "https://attacker.example/org/repo",
+            "http://github.com/org/repo",
+            "git://github.com/org/repo",
+            "git+http://github.com/org/repo",
+            "git+https://attacker.example/org/repo",
+            "ssh://git@attacker.example/org/repo",
+            "git+ssh://git@attacker.example/org/repo",
+            "git@attacker.example:org/repo",
+            # look-alike hosts
+            "https://github.com.evil.example/org/repo",
+            "https://github.com@evil.example/org/repo",
+            # direct URL and parent-relative path requirements
+            "pkg @ https://attacker.example/pkg.zip",
+            "../local",
+        ],
+    )
+    def test_unsafe_specifiers_rejected(self, spec: str) -> None:
+        """Options, local paths, and non-allowlisted VCS hosts are rejected."""
+        with pytest.raises(ValidationError):
+            ExperimentConfig.model_validate(_cfg(_pkg(spec, "exp_one")))
+
+    @pytest.mark.parametrize(
+        "spec",
+        [
+            "sorting-benchmarks",
+            "sorting-benchmarks>=1.0.0",
+            "my-package[extra1,extra2]>=1.0,<2.0",
+            "pkg==1.0.*",
+            "https://github.com/org/repo",
+            "https://github.com/org/repo.git",
+            "git+https://github.com/org/repo@main",
+            "ssh://git@github.com/org/repo.git",
+            "git+ssh://git@github.ibm.com/org/repo.git@abc123[ado]",
+            "git@github.com:org/repo.git",
+            "git@github.ibm.com/org/repo.git@ref",
+        ],
+    )
+    def test_safe_specifiers_accepted(self, spec: str) -> None:
+        """PyPI requirements and allowlisted GitHub VCS URLs are accepted."""
+        config = ExperimentConfig.model_validate(_cfg(_pkg(spec, "exp_one")))
+        assert config.packages[0].requirement_specifier == spec
+
     def test_empty_experiments_list_rejected(self) -> None:
         """Test that an empty experiments list is rejected."""
         with pytest.raises(ValidationError) as exc_info:
@@ -541,11 +592,11 @@ class TestExperimentPackageList:
         config = ExperimentConfig.model_validate(
             _cfg(
                 _pkg(
-                    "git+ssh://git@host/org/repo.git@21e38a9[ado]",
+                    "git+ssh://git@github.com/org/repo.git@21e38a9[ado]",
                     {"experimentIdentifier": "exp", "experimentVersion": "1.2.3"},
                 ),
                 _pkg(
-                    "git+ssh://git@host/org/repo.git@5489863[ado]",
+                    "git+ssh://git@github.com/org/repo.git@5489863[ado]",
                     {"experimentIdentifier": "exp", "experimentVersion": "1.3.0"},
                 ),
             )
@@ -593,7 +644,7 @@ class TestExperimentPackageList:
         """Specifiers are assumed static; branches, tags and ranges are accepted."""
         config = ExperimentConfig.model_validate(
             _cfg(
-                _pkg("git+ssh://git@h/org/repo.git@main", "e"),
+                _pkg("git+ssh://git@github.com/org/repo.git@main", "e"),
                 _pkg("pkg>=2.0", "e"),
             )
         )

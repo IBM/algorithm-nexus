@@ -519,20 +519,21 @@ class BenchmarkManager:
             return False
 
     def _resolve_benchmark_package_requirement(self, requirement: str) -> str:
-        """Resolve a benchmark package requirement specifier to its final form.
+        """Resolve a validated requirement specifier to the form passed to uv.
+
+        PyPI requirement specifiers are returned unchanged. Supported VCS URL
+        forms are normalized to their ``git+`` equivalent. Local paths are not
+        supported: ``requirement`` always comes from an ``ExperimentConfig``
+        whose ``requirement_specifier`` has passed
+        :func:`algorithm_nexus.models.validate_remote_requirement_specifier`.
 
         Args:
-            requirement: The requirement specifier from nexus.yaml
+            requirement: The validated requirement specifier
 
         Returns:
-            Resolved requirement string (local path or package specifier)
+            Resolved requirement string (PyPI requirement or ``git+`` VCS URL)
         """
-        # Check if it's a local path
-        resolved_path = self.repo_root / requirement.lstrip("./")
-        if resolved_path.exists():
-            return str(resolved_path)
-
-        # Already has git+ scheme (e.g. git+https://, git+ssh://, git+http://)
+        # Already has git+ scheme (e.g. git+https://, git+ssh://)
         if requirement.startswith("git+"):
             return requirement
 
@@ -549,8 +550,8 @@ class BenchmarkManager:
             # If formatted like git@host/path -> git+ssh://git@host/path
             return f"git+ssh://{requirement}"
 
-        # HTTP/HTTPS URLs (e.g. https://github.com/..., https://github.ibm.com/...) -> git+https://...
-        if requirement.startswith(("https://", "http://")):
+        # HTTPS URLs (e.g. https://github.com/..., https://github.ibm.com/...) -> git+https://...
+        if requirement.startswith("https://"):
             return f"git+{requirement}"
 
         return requirement
@@ -895,18 +896,14 @@ class BenchmarkManager:
         new_source_packages = list(existing_source_packages)
 
         for pkg in benchmark_packages:
-            # Check if package is a GitHub URL
-
             if pkg in existing_pypi_packages or pkg in existing_source_packages:
                 # The package is already present in the remote config, no need to add it again
                 continue
 
-            # Check if it is a local package path
-            if Path(pkg).exists():
-                # Check if package is a local path (relative or absolute)
-                new_source_packages.append(pkg)
-            else:
-                new_pypi_packages.append(pkg)
+            # Requirement specifiers are validated PyPI requirements or VCS
+            # URLs, both of which the remote job installs with uv. Local source
+            # paths are no longer supported, so nothing is added to fromSource.
+            new_pypi_packages.append(pkg)
 
         # Update packages configuration
         remote_config.packages = PackageConfiguration(

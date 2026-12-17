@@ -29,7 +29,8 @@ top-level `experiments/` directory.
 4. `nexus.yaml` carries only Nexus package identity (`name`) — benchmark package
    registrations have been removed from it
 5. Experiment package `requirement_specifier` values must be a PyPI package name
-   or a GitHub URL — local paths are not allowed
+   or a GitHub URL on an allowed host (`github.com` or `github.ibm.com`) — local
+   paths and pip options are not allowed
 6. Every experiment package must follow the standardized ADO custom experiment
    packaging protocol
 7. The benchmark target is the experiment property that represents the model,
@@ -219,7 +220,8 @@ experiment_package:
 - `experiment_package` — required; non-empty list of package objects. A single
   package object, as used in earlier versions of this format, is not accepted
 - `experiment_package[].requirement_specifier` — required; PyPI package name or
-  GitHub URL (local paths are rejected by schema validation)
+  GitHub URL on an allowed host (`github.com` or `github.ibm.com`). Local paths,
+  pip options, and URLs to other hosts are rejected by schema validation
 - `experiment_package[].experiments` — required; non-empty list of experiments
   exposed by the package. Each item is a mapping with (plain identifier strings,
   as used in earlier versions of this format, are not accepted):
@@ -308,8 +310,8 @@ For reference on the expected discoveryspace structure, see
 Validation checks that:
 
 1. `experiment_package.yaml` is present in the experiment folder
-2. every `requirement_specifier` is a valid PyPI name or GitHub URL (local paths
-   are rejected)
+2. every `requirement_specifier` is a valid PyPI name or a GitHub URL on an
+   allowed host (local paths, pip options, and other hosts are rejected)
 3. `experiment_package` is a non-empty list when a list is used, and each
    `experiments` list is non-empty
 4. an experiment identifier is not listed more than once under the same

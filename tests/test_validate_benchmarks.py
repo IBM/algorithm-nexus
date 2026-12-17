@@ -55,7 +55,6 @@ class TestVenvManager:
         requirements = [
             "git+https://github.com/user/repo.git",
             "package-name==1.0.0",
-            "./local/path",
         ]
 
         install_packages(venv_path, requirements, verbose=False)
@@ -65,9 +64,36 @@ class TestVenvManager:
 
         assert "git+https://github.com/user/repo.git" in call_args
         assert "package-name==1.0.0" in call_args
-        assert "./local/path" in call_args
+
+        # Requirements must come after the end-of-options separator so a
+        # specifier can never be parsed as a uv option.
+        assert "--" in call_args
+        assert call_args.index("--") < call_args.index("ado-core")
+        assert call_args.index("--") < call_args.index("package-name==1.0.0")
 
         shutil.rmtree(venv_path.parent, ignore_errors=True)
+
+    @pytest.mark.parametrize(
+        "bad_requirement",
+        [
+            "./local/path",
+            "/abs/local/path",
+            "~/local/path",
+            "--index-url=http://attacker.example/simple",
+            "--find-links=http://attacker.example/",
+            "git+https://attacker.example/org/repo",
+        ],
+    )
+    @patch("algorithm_nexus.commands.venv_manager.subprocess.run")
+    def test_install_packages_rejects_unsafe_requirements(
+        self, mock_run, bad_requirement
+    ):
+        """Local paths, uv options, and non-allowlisted URLs never reach uv."""
+        ok, errors = install_packages(Path("/tmp/venv"), [bad_requirement])
+
+        assert not ok
+        assert "Invalid requirement specifier" in errors[0]
+        mock_run.assert_not_called()
 
     @patch("algorithm_nexus.commands.venv_manager.subprocess.run")
     def test_install_packages_reports_uv_error(self, mock_run):
@@ -196,7 +222,16 @@ class TestResolveBenchmarkPackageRequirement:
         from algorithm_nexus.commands.benchmark_manager import BenchmarkManager
 
         self.manager = BenchmarkManager(pr_url=None, execute=False)
-        self.manager.repo_root = Path("/nonexistent")  # no local paths will resolve
+        self.manager.repo_root = Path("/nonexistent")
+
+    def test_bare_name_is_not_resolved_to_local_directory(self, tmp_path):
+        """A PR-added directory named like a PyPI package is never installed."""
+        (tmp_path / "benchpkg").mkdir()
+        self.manager.repo_root = tmp_path
+
+        result = self.manager._resolve_benchmark_package_requirement("benchpkg")
+
+        assert result == "benchpkg"
 
     def test_https_github_url_gets_git_prefix(self):
         result = self.manager._resolve_benchmark_package_requirement(
@@ -313,6 +348,25 @@ class TestGetBenchmarkPackagesForSubmission:
         submission = Path("experiments/sorting_algorithms/submissions/bubble_sort")
         result = self.manager.get_benchmark_packages_for_submission(submission)
         assert result == {"sorting-benchmarks"}
+
+    def test_bare_name_matching_repo_directory_stays_package_name(self, tmp_path):
+        """A directory added by the PR must not turn a PyPI name into a local install."""
+        exp_dir = tmp_path / "experiments" / "my_exp"
+        exp_dir.mkdir(parents=True)
+        (exp_dir / "experiment_package.yaml").write_text(
+            "experiment_package:\n"
+            "  - requirement_specifier: benchpkg\n"
+            "    experiments:\n"
+            "      - experimentIdentifier: my_exp\n"
+        )
+        # Attacker-controlled directory in the pull request checkout.
+        (tmp_path / "benchpkg").mkdir()
+
+        self.manager.repo_root = tmp_path
+        submission = Path("experiments/my_exp/submissions/run1")
+        result = self.manager.get_benchmark_packages_for_submission(submission)
+
+        assert result == {"benchpkg"}
 
     def test_github_url_gets_git_prefix(self, tmp_path):
         """Test that GitHub HTTPS URL gets git+ prefix."""

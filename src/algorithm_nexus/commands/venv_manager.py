@@ -24,6 +24,8 @@ except ImportError:
     )
     sys.exit(1)
 
+from algorithm_nexus.models import validate_remote_requirement_specifier
+
 if TYPE_CHECKING:
     from algorithm_nexus.models import ExperimentEntry
 
@@ -31,6 +33,15 @@ console = Console()
 
 # Number of trailing stderr lines to include when `ado` fails.
 _ADO_STDERR_TAIL_LINES = 20
+
+
+def _requirement_error(requirement: str) -> str | None:
+    """Return the validation error for a requirement specifier, if any."""
+    try:
+        validate_remote_requirement_specifier(requirement)
+    except ValueError as e:
+        return str(e)
+    return None
 
 
 def process_error_details(error: subprocess.CalledProcessError) -> str:
@@ -106,6 +117,14 @@ def install_packages(
     if not requirements:
         return True, []
 
+    # Requirements originate from PR-controlled experiment_package.yaml files.
+    # uv executes the build backend of whatever it installs, so fail closed on
+    # anything that is not a plain PyPI requirement or an allowed GitHub URL.
+    for requirement in requirements:
+        error = _requirement_error(requirement)
+        if error is not None:
+            return False, [f"Invalid requirement specifier {requirement!r}: {error}"]
+
     python_path = venv_path / "bin" / "python"
 
     try:
@@ -120,6 +139,9 @@ def install_packages(
                 "install",
                 "--python",
                 str(python_path),
+                # End of options: everything after this is a positional
+                # requirement, so a specifier can never be parsed as a uv option.
+                "--",
                 "ado-core",
                 *requirements,
             ],
