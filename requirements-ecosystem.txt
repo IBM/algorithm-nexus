@@ -95,9 +95,9 @@ alembic==1.20.1 \
     --hash=sha256:83490def1f723413db5096591f7609ac52544805be93849170088ed04f5a2e0b \
     --hash=sha256:9970712cfb81ea26c8658d378aaa5b8f6ff9146e5bb111d70497c164016cf598
     # via mlflow
-anndata==0.13.5 ; python_full_version < '3.13' \
-    --hash=sha256:232fffabcfd91a520a405d1b1f7062df957a4c46e23bd039bc8fab4c72afd82b \
-    --hash=sha256:80836e9a0e056079e824723d01ad2360e6fc21b01e052b433ee6ee5490d12049
+anndata==0.14.0; python_full_version < '3.13' \
+    --hash=sha256:b32b2836a07e2503f1c6ba7af16ca2a55064692607940a6a2f33ea5d760a5086 \
+    --hash=sha256:b99fc94c69fcef364b83d8141a48894d270bc9b890e79c2c0953f4729eff4403
     # via
     #   cellxgene-census
     #   scanpy
