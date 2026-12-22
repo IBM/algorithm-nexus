@@ -583,9 +583,9 @@ filelock==4.5.3 \
     #   huggingface-hub
     #   torch
     #   vllm
-flashinfer-python==0.7.6.post1 \
-    --hash=sha256:17ba456befb092d4a20a23c2ac52a9b11335ab5c024b15476d69c06c20541f79 \
-    --hash=sha256:f5b75b707a27f4efd876ea3557d82411110d376acca1d0239355553b7d6c3608
+flashinfer-python==0.7.8 \
+    --hash=sha256:04476a25ad19b296023e9342d4ac897d9f8a3dbfffa4c417b93a835bac845ca4 \
+    --hash=sha256:6892a80a909c4a3b6f9b20ca60e7d748477f79432873c78d8383ae3eace8923b
     # via vllm
 fonttools==4.69.1 \
     --hash=sha256:168b7389527bae9c585277270714a5c733d8b1905287ab686672351379cee2a0 \
